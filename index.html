@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <title>中国到瑞典商品交易链条费用计算器</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      max-width: 960px;
+      background: #f4f6f8;
+      color: #111;
+    }
+
+    h1, h2, h3 {
+      color: #0b3d91;
+    }
+
+    section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-top: 1rem;
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccd4e0;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #0b3d91;
+      box-shadow: 0 0 0 3px rgba(11, 61, 145, 0.15);
+    }
+
+    .grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .explanation {
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+      color: #444;
+    }
+
+    .law {
+      background: #f0f4ff;
+      border-left: 4px solid #0b3d91;
+      padding: 0.75rem 1rem;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      padding: 0.65rem 0.5rem;
+      border-bottom: 1px solid #dde3ee;
+      text-align: left;
+    }
+
+    tfoot td {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    button {
+      background: #0b3d91;
+      border: none;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+
+    button:hover {
+      background: #0a3379;
+    }
+
+    .rate {
+      font-size: 0.95rem;
+      color: #0b3d91;
+      font-weight: 600;
+    }
+
+    .totals {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      font-size: 1rem;
+    }
+
+    .totals span {
+      background: #eef3ff;
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>中国到瑞典商品交易链条费用计算器</h1>
+    <p>输入物品的中国进货价（人民币），并根据需要调整交易链条上的各项额外费用。系统会按照最新汇率，将费用分别转换为人民币和瑞典克朗，并给出在瑞典的保本售价。</p>
+    <p class="rate" id="exchangeRate">正在查询人民币兑瑞典克朗的最新汇率…</p>
+  </header>
+
+  <section>
+    <h2>1. 基础信息输入</h2>
+    <label for="purchaseRmb">物品在中国的进货价（人民币 CNY）</label>
+    <input type="number" id="purchaseRmb" min="0" step="0.01" value="100.00">
+    <p class="explanation">这是供应商开具的人民币价格，作为后续所有费用的计算基数。</p>
+  </section>
+
+  <section>
+    <h2>2. 交易链条上的额外费用（均可手动调整）</h2>
+    <div class="grid">
+      <div>
+        <label for="exportHandling">中国出口报关与操作费用（人民币）</label>
+        <input type="number" id="exportHandling" min="0" step="0.01" value="50.00">
+        <p class="explanation">包含报关代理、商检、拖车等费用，通常以固定收费或按票收取。</p>
+      </div>
+      <div>
+        <label for="domesticLogistics">中国境内物流和仓储（人民币）</label>
+        <input type="number" id="domesticLogistics" min="0" step="0.01" value="15.00">
+        <p class="explanation">从工厂到出口口岸的国内运输及仓储成本。</p>
+      </div>
+      <div>
+        <label for="internationalFreight">国际运输及保险（人民币）</label>
+        <input type="number" id="internationalFreight" min="0" step="0.01" value="15.00">
+        <p class="explanation">默认为进货价的 15%，覆盖空运或海运的运费和货物运输保险。</p>
+      </div>
+      <div>
+        <label for="customsDuty">瑞典进口关税（瑞典克朗 SEK）</label>
+        <input type="number" id="customsDuty" min="0" step="0.01" value="0.00">
+        <p class="explanation">默认按 4% 估算，实际取决于 HS 编码，可在下方公式中查看计算依据。</p>
+      </div>
+      <div>
+        <label for="importClearance">瑞典进口报关及处理费用（瑞典克朗）</label>
+        <input type="number" id="importClearance" min="0" step="0.01" value="125.00">
+        <p class="explanation">瑞典物流/报关行常见的申报与清关服务费用，可根据合作方报价调整。</p>
+      </div>
+      <div>
+        <label for="vatRate">瑞典增值税税率（%）</label>
+        <input type="number" id="vatRate" min="0" step="0.01" value="25.00">
+        <p class="explanation">瑞典标准增值税税率为 25%，某些品类可能享受 12% 或 6% 的优惠税率。</p>
+      </div>
+    </div>
+
+    <button id="suggestButton" type="button">根据进货价重新估算建议值</button>
+
+    <div class="law">
+      <strong>关税计算依据：</strong>
+      <p>欧盟《欧盟关税法典》（Regulation (EU) No 952/2013）第 70 条第 1 款规定：“<em>The customs value of goods shall be the transaction value, that is, the price actually paid or payable for the goods when sold for export to the customs territory of the Union...</em>”。因此进口关税以成交价格加合理运保费（CIF）为基础计算。</p>
+      <strong>瑞典增值税法律依据：</strong>
+      <p>《瑞典增值税法》（Mervärdesskattelagen 1994:200）第 1 章第 1 条第 1 款规定：“<em>Skatt ska betalas till staten enligt denna lag för omsättning inom landet, för unionsinterna förvärv och för import av varor.</em>”——进口环节须按法定税率缴纳增值税。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. 费用拆分与汇总</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>项目</th>
+          <th>金额（人民币 CNY）</th>
+          <th>金额（瑞典克朗 SEK）</th>
+          <th>计算说明</th>
+        </tr>
+      </thead>
+      <tbody id="costTableBody"></tbody>
+      <tfoot>
+        <tr>
+          <td>合计成本</td>
+          <td id="totalRmb">-</td>
+          <td id="totalSek">-</td>
+          <td>包含进货价与全部额外费用。</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="totals">
+      <span id="breakevenSek">瑞典保本售价：- SEK</span>
+      <span id="breakevenRmb">折合人民币：- CNY</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 计算逻辑概览</h2>
+    <ol>
+      <li>根据实时汇率，将人民币费用转换为瑞典克朗，用于估算在瑞典进口和销售时的本币成本。</li>
+      <li>关税默认以（进货价 + 中国境内费用 + 国际运输）× 4% 估算，用户可根据实际关税税率自行调整。</li>
+      <li>瑞典增值税默认以（CIF 价值换算成 SEK + 进口关税 + 报关手续费）× 税率计算，符合增值税对进口征收的计税基础。</li>
+      <li>保本售价 = 在瑞典的所有成本（含关税、进口增值税、清关费用等）之和。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. 数据来源说明</h2>
+    <p>汇率数据来自 <a href="https://api.exchangerate.host/" target="_blank" rel="noopener">exchangerate.host</a> 免费接口，通常每小时更新，具体以接口返回值为准。</p>
+  </section>
+
+  <script>
+    const inputs = {
+      purchaseRmb: document.getElementById('purchaseRmb'),
+      exportHandling: document.getElementById('exportHandling'),
+      domesticLogistics: document.getElementById('domesticLogistics'),
+      internationalFreight: document.getElementById('internationalFreight'),
+      customsDuty: document.getElementById('customsDuty'),
+      importClearance: document.getElementById('importClearance'),
+      vatRate: document.getElementById('vatRate')
+    };
+
+    const labels = {
+      exchangeRate: document.getElementById('exchangeRate'),
+      costTableBody: document.getElementById('costTableBody'),
+      totalRmb: document.getElementById('totalRmb'),
+      totalSek: document.getElementById('totalSek'),
+      breakevenSek: document.getElementById('breakevenSek'),
+      breakevenRmb: document.getElementById('breakevenRmb'),
+      suggestButton: document.getElementById('suggestButton')
+    };
+
+    const formatter = new Intl.NumberFormat('zh-Hans', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function formatForInput(value) {
+      return Number.isFinite(value) ? value.toFixed(2) : '0.00';
+    }
+
+    let exchangeRate = null; // SEK per CNY
+
+    async function fetchExchangeRate() {
+      try {
+        const response = await fetch('https://api.exchangerate.host/latest?base=CNY&symbols=SEK');
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        const data = await response.json();
+        exchangeRate = data.rates.SEK;
+        const updatedAt = data.date;
+        labels.exchangeRate.textContent = `最新汇率：1 CNY = ${formatter.format(exchangeRate)} SEK（更新日期：${updatedAt}）`;
+        recalc();
+      } catch (error) {
+        exchangeRate = null;
+        labels.exchangeRate.textContent = '无法获取实时汇率，请检查网络并手动输入瑞典克朗金额。';
+        console.error('Failed to fetch exchange rate', error);
+      }
+    }
+
+    function suggestValues() {
+      const purchase = parseFloat(inputs.purchaseRmb.value) || 0;
+      inputs.exportHandling.value = formatForInput(Math.max(purchase * 0.05, 30));
+      inputs.domesticLogistics.value = formatForInput(Math.max(purchase * 0.08, 15));
+      inputs.internationalFreight.value = formatForInput(purchase * 0.15);
+
+      if (exchangeRate) {
+        const cifRmb = purchase + parseFloat(inputs.exportHandling.value) + parseFloat(inputs.domesticLogistics.value) + parseFloat(inputs.internationalFreight.value);
+        const cifSek = cifRmb * exchangeRate;
+        inputs.customsDuty.value = formatForInput(cifSek * 0.04);
+        inputs.importClearance.value = formatForInput(125);
+      }
+      recalc();
+    }
+
+    function recalc() {
+      const purchase = parseFloat(inputs.purchaseRmb.value) || 0;
+      const exportHandling = parseFloat(inputs.exportHandling.value) || 0;
+      const domesticLogistics = parseFloat(inputs.domesticLogistics.value) || 0;
+      const internationalFreight = parseFloat(inputs.internationalFreight.value) || 0;
+      const customsDutySek = parseFloat(inputs.customsDuty.value) || 0;
+      const importClearanceSek = parseFloat(inputs.importClearance.value) || 0;
+      const vatRate = (parseFloat(inputs.vatRate.value) || 0) / 100;
+
+      const costsRmb = [
+        {
+          label: '中国进货价',
+          amount: purchase,
+          explanation: '向中国供应商支付的成交价格。'
+        },
+        {
+          label: '出口报关与操作',
+          amount: exportHandling,
+          explanation: '出口通关过程所需的代理、单证与装卸费用。'
+        },
+        {
+          label: '国内物流仓储',
+          amount: domesticLogistics,
+          explanation: '货物从工厂到港口或机场的内陆运输与仓储。'
+        },
+        {
+          label: '国际运输与保险',
+          amount: internationalFreight,
+          explanation: '国际段运费和货物运输保险，计入 CIF 价值。'
+        }
+      ];
+
+      const subtotalRmb = costsRmb.reduce((sum, item) => sum + item.amount, 0);
+      const subtotalSekFromRmb = exchangeRate ? subtotalRmb * exchangeRate : 0;
+
+      const customsDuty = customsDutySek;
+      const importClearance = importClearanceSek;
+
+      const vatBaseSek = subtotalSekFromRmb + customsDuty + importClearance;
+      const vatSek = vatBaseSek * vatRate;
+
+      const costsSek = [
+        {
+          label: '中国费用合计（换算后）',
+          amount: subtotalSekFromRmb,
+          explanation: '将中国境内的实际支出按实时汇率换算成 SEK。'
+        },
+        {
+          label: '进口关税',
+          amount: customsDuty,
+          explanation: '基于 CIF 价值按关税税率计算，可根据 HS 编码调整。'
+        },
+        {
+          label: '进口清关与处理',
+          amount: importClearance,
+          explanation: '瑞典清关、仓储、物流企业收取的固定服务费。'
+        },
+        {
+          label: '进口增值税',
+          amount: vatSek,
+          explanation: '按照瑞典增值税法，以进口计税基础乘以适用税率计算。'
+        }
+      ];
+
+      const totalRmb = subtotalRmb;
+      const totalSek = costsSek.reduce((sum, item) => sum + item.amount, 0);
+
+      labels.costTableBody.innerHTML = '';
+
+      costsRmb.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.label}</td>
+          <td>${formatter.format(item.amount)}</td>
+          <td>${exchangeRate ? formatter.format(item.amount * exchangeRate) : '—'}</td>
+          <td>${item.explanation}</td>
+        `;
+        labels.costTableBody.appendChild(tr);
+      });
+
+      costsSek.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.label}</td>
+          <td>—</td>
+          <td>${formatter.format(item.amount)}</td>
+          <td>${item.explanation}</td>
+        `;
+        labels.costTableBody.appendChild(tr);
+      });
+
+      labels.totalRmb.textContent = formatter.format(totalRmb);
+      labels.totalSek.textContent = exchangeRate ? formatter.format(totalSek) : '—';
+
+      if (exchangeRate) {
+        labels.breakevenSek.textContent = `瑞典保本售价：${formatter.format(totalSek)} SEK`;
+        labels.breakevenRmb.textContent = `折合人民币：${formatter.format(totalSek / exchangeRate)} CNY`;
+      } else {
+        labels.breakevenSek.textContent = '瑞典保本售价：请补充汇率后计算';
+        labels.breakevenRmb.textContent = '折合人民币：—';
+      }
+    }
+
+    Object.values(inputs).forEach(input => {
+      input.addEventListener('input', () => {
+        if (input === inputs.purchaseRmb) {
+          // 自动更新国际运输的建议值（15%）但仅在输入更改时给出提示
+          if (!inputs.internationalFreight.dataset.touched) {
+            inputs.internationalFreight.value = formatForInput(parseFloat(inputs.purchaseRmb.value || '0') * 0.15);
+          }
+        }
+        recalc();
+      });
+
+      input.addEventListener('change', () => {
+        if (input === inputs.internationalFreight) {
+          inputs.internationalFreight.dataset.touched = 'true';
+        }
+      });
+    });
+
+    labels.suggestButton.addEventListener('click', () => {
+      inputs.internationalFreight.dataset.touched = 'true';
+      suggestValues();
+    });
+
+    fetchExchangeRate();
+    recalc();
+  </script>
+</body>
+</html>
